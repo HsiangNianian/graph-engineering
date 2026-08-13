@@ -144,6 +144,11 @@ Copy the local configuration template and add a real API key:
 cp .env.example .env
 ~~~
 
+If the model is served through an OpenAI-compatible gateway, set the exact
+<code>OPENAI_BASEURL</code> variable in <code>.env</code>. The endpoint must
+implement the Responses API, including structured output parsing. Leave it
+unset or blank to retain the OpenAI SDK default endpoint.
+
 Then generate a validated proposal:
 
 ~~~console
@@ -180,10 +185,13 @@ Settings are read from process environment variables first and a local
 | --- | --- | --- | --- |
 | <code>OPENAI_API_KEY</code> | Only for generation | none | Authenticates the OpenAI client |
 | <code>OPENAI_MODEL</code> | No | <code>gpt-5.6</code> | Model used by the Responses API adapter |
+| <code>OPENAI_BASEURL</code> | No | OpenAI SDK default | Overrides the Responses API base URL for a compatible endpoint |
 
 Validation is fully local and never requires credentials. The API key is stored
 as a Pydantic SecretStr and is only required when the OpenAI client is created.
-The <code>.env</code> file is ignored by Git.
+An empty or whitespace-only <code>OPENAI_BASEURL</code> is treated as unset, so
+the adapter does not override the SDK endpoint. The <code>.env</code> file is
+ignored by Git.
 
 ## GraphSpec semantics
 

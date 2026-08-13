@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -57,6 +58,34 @@ def test_adapter_uses_responses_parse_with_graphspec() -> None:
     assert call["text_format"] is GraphSpec
     assert "Complete a reviewed task" in call["input"]
     assert "- Stay within budget" in call["input"]
+
+
+def test_adapter_builds_real_client_with_custom_base_url_from_dotenv(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_BASEURL", raising=False)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    (tmp_path / ".env").write_text(
+        ("OPENAI_API_KEY=test-secret\nOPENAI_BASEURL=https://gateway.example.test/responses/v1\n"),
+        encoding="utf-8",
+    )
+
+    client = OpenAIResponsesGraphAdapter(settings=Settings()).client
+
+    assert str(client.base_url) == "https://gateway.example.test/responses/v1/"
+
+
+def test_adapter_keeps_sdk_default_base_url_when_unset(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    settings = Settings(OPENAI_API_KEY="test-secret", _env_file=None)
+
+    client = OpenAIResponsesGraphAdapter(settings=settings).client
+
+    assert str(client.base_url) == "https://api.openai.com/v1/"
 
 
 def test_adapter_rejects_empty_intent_without_calling_api() -> None:

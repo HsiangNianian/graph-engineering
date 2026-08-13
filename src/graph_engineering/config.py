@@ -1,6 +1,8 @@
 """Environment-backed application settings."""
 
-from pydantic import Field, SecretStr
+from typing import Any
+
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +17,17 @@ class Settings(BaseSettings):
 
     openai_api_key: SecretStr | None = Field(default=None, validation_alias="OPENAI_API_KEY")
     openai_model: str = Field(default="gpt-5.6", validation_alias="OPENAI_MODEL")
+    openai_base_url: str | None = Field(default=None, validation_alias="OPENAI_BASEURL")
+
+    @field_validator("openai_base_url", mode="before")
+    @classmethod
+    def normalize_openai_base_url(cls, value: Any) -> Any:
+        """Treat an empty base URL like an unset environment variable."""
+
+        if isinstance(value, str):
+            normalized = value.strip()
+            return normalized or None
+        return value
 
     def require_openai_api_key(self) -> str:
         """Return the API key or fail only when an OpenAI-backed operation needs it."""

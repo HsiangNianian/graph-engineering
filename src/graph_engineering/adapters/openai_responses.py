@@ -33,7 +33,10 @@ class OpenAIResponsesGraphAdapter:
     @property
     def client(self) -> Any:
         if self._client is None:
-            self._client = OpenAI(api_key=self.settings.require_openai_api_key())
+            client_options: dict[str, Any] = {"api_key": self.settings.require_openai_api_key()}
+            if self.settings.openai_base_url is not None:
+                client_options["base_url"] = self.settings.openai_base_url
+            self._client = OpenAI(**client_options)
         return self._client
 
     def generate(self, intent: str, *, constraints: Sequence[str] = ()) -> GraphSpec:

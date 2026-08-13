@@ -1,0 +1,102 @@
+{
+  "name": "review-loop",
+  "version": "0.1.0",
+  "description": "A fixed organization with dynamically selected review and revision routes.",
+  "shared_state": {
+    "fields": {
+      "request": {
+        "type": "string",
+        "description": "The accepted change request.",
+        "required": true
+      },
+      "plan": {
+        "type": "string",
+        "description": "The implementation plan.",
+        "required": false
+      },
+      "change": {
+        "type": "string",
+        "description": "The current implementation artifact.",
+        "required": false
+      },
+      "verdict": {
+        "type": "string",
+        "description": "The review outcome and evidence.",
+        "required": false
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "planner",
+      "kind": "agent",
+      "description": "Turns the accepted request into an implementation plan.",
+      "reads": ["request"],
+      "writes": ["plan"]
+    },
+    {
+      "id": "implementer",
+      "kind": "agent",
+      "description": "Implements or revises the change.",
+      "reads": ["request", "plan", "verdict"],
+      "writes": ["change"]
+    },
+    {
+      "id": "reviewer",
+      "kind": "agent",
+      "description": "Evaluates the change against the request and evidence.",
+      "reads": ["request", "change"],
+      "writes": ["verdict"]
+    },
+    {
+      "id": "router",
+      "kind": "router",
+      "description": "Selects approval or revision from the review verdict.",
+      "reads": ["verdict"],
+      "writes": []
+    },
+    {
+      "id": "done",
+      "kind": "terminal",
+      "description": "Marks a reviewed outcome as complete.",
+      "reads": ["verdict"],
+      "writes": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "planner",
+      "target": "implementer"
+    },
+    {
+      "source": "implementer",
+      "target": "reviewer"
+    },
+    {
+      "source": "reviewer",
+      "target": "router"
+    },
+    {
+      "source": "router",
+      "target": "implementer",
+      "kind": "conditional",
+      "condition": "review_needs_revision",
+      "label": "revise",
+      "priority": 10
+    },
+    {
+      "source": "router",
+      "target": "done",
+      "kind": "conditional",
+      "condition": "review_approved",
+      "label": "approve",
+      "priority": 20
+    }
+  ],
+  "entrypoints": ["planner"],
+  "terminals": ["done"],
+  "metadata": {
+    "owner": "graph-engineering",
+    "experimental": true
+  }
+}
